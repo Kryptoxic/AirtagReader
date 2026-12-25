@@ -1,0 +1,17 @@
+# Manifest for the Flipper Application Catalog. It goes into a fork of
+# https://github.com/flipperdevices/flipper-application-catalog
+# as applications/NFC/airtag_reader/manifest.yml
+#
+# Name, version, category, author, icon and short description come from application.fam.
+sourcecode:
+  type: git
+  location:
+    origin: https://github.com/Kryptoxic/AirtagReader.git
+    # Full SHA of the commit to publish. It must contain the screenshots listed below.
+    commit_sha: REPLACE_WITH_FULL_COMMIT_SHA
+description: "@docs/description.md"
+changelog: "@changelog.md"
+# Taken with the screenshot button of qFlipper and not edited in any way
+screenshots:
+  - screenshots/result.png
+  - screenshots/read.png
