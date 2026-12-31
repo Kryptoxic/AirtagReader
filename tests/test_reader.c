@@ -410,10 +410,47 @@ static void test_find_my_url(void) {
     CHECK(strlen(text) == sizeof(text) - 1);
 }
 
+static bool read_data_area(void* context, uint8_t page, uint8_t block[TYPE_2_TAG_READ_SIZE]) {
+    memcpy(block, (const uint8_t*)context + page * 4, TYPE_2_TAG_READ_SIZE);
+    return true;
+}
+
+static void test_type_2_write(void) {
+    // Every length around the limits of the short form and of an NTAG216 is read back unchanged
+    const size_t lens[] = {1, 2, 254, 255, 256, 257, 511, 512, 867, 868};
+    uint8_t message[NDEF_MESSAGE_MAX_SIZE + 1];
+    for(size_t i = 0; i < sizeof(message); i++)
+        message[i] = i * 7 + 3;
+
+    for(size_t i = 0; i < sizeof(lens) / sizeof(lens[0]); i++) {
+        uint8_t memory[16 + 872 + 16];
+        memset(memory, 0xA5, sizeof(memory));
+        memcpy(&memory[12], (const uint8_t[]){0xE1, 0x10, 0x6D, 0x0F}, 4);
+        CHECK(type_2_tag_write_ndef(message, lens[i], &memory[16], 872));
+        CHECK(memory[16 + 872] == 0xA5);
+
+        uint8_t result[NDEF_MESSAGE_MAX_SIZE];
+        size_t result_len = 0;
+        CHECK(type_2_tag_read_ndef(read_data_area, memory, result, &result_len) == 0);
+        CHECK(result_len == lens[i] && !memcmp(result, message, result_len));
+    }
+
+    uint8_t small[8] = {0};
+    CHECK(!type_2_tag_write_ndef(message, 7, small, sizeof(small)));
+    CHECK(small[0] == 0);
+    CHECK(type_2_tag_write_ndef(message, 5, small, sizeof(small)));
+    CHECK(small[0] == 0x03 && small[1] == 5 && small[7] == 0xFE);
+    CHECK(type_2_tag_write_ndef(message, 6, small, sizeof(small)));
+    CHECK(small[7] == message[5]);
+    CHECK(!type_2_tag_write_ndef(message, 869, message, 872));
+    CHECK(!type_2_tag_write_ndef(message, NDEF_MESSAGE_MAX_SIZE + 1, message, 4096));
+}
+
 int main(void) {
     test_ndef();
     test_type_4();
     test_type_2();
+    test_type_2_write();
     test_find_my_url();
     printf("%d checks passed\n", checks);
     return 0;

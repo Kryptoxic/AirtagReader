@@ -12,19 +12,37 @@ An AirTag has an NFC tag so that anybody who finds it can open a link with a pho
 
 Other Find My items that have an NFC tag use a similar link and work too.
 
+The app can also save a copy of the tag and emulate it, so that a phone opens the same link from the Flipper Zero.
+
 ## How to use
 
 1. Open **Apps > NFC > Reader for AirTag** and select **Read**.
 2. Hold the white side of the AirTag to the back of the Flipper Zero.
-3. Scroll with **Up** and **Down**, press **Right** to see the link, or **Left** to read again.
+3. Scroll with **Up** and **Down**, press **Right** for more options, or **Left** to read again.
 
 The AirTag needs a working battery. Its NFC tag does not respond without one.
 
+## Save and emulate
+
+Press **Right** on the result screen:
+
+- **Show Link** shows the complete link.
+- **Emulate** makes the Flipper Zero act as an NFC tag with the same link. Hold a phone to its back to open the link. Press **Back** to stop.
+- **Save** stores the copy on the SD card. Select **Saved** in the main menu to open it again, also to emulate it.
+
+Copies are NTAG216 tags in the usual `.nfc` format, in the folder `apps_data/airtag_reader` on the SD card. The UID is random, and phones see the tag as read-only.
+
+A copy holds the link from the moment it was read. The link of a paired AirTag changes over time, and it is not known how long an old one works.
+
+Copy only your own items. Whoever taps the copy sees the page of the real item, which may include contact details of its owner.
+
 ## What it cannot do
+
+- It cannot act as the AirTag in the Find My network. That uses Bluetooth and keys that are not on the NFC tag, so a copy has no location and does not appear in the Find My app.
 
 - It cannot show the serial number of a paired AirTag. A paired AirTag only shares an anonymous ID that changes over time. Tap the AirTag with a phone to see the serial number and any message from the owner on Apple's page.
 - It cannot tell whether an AirTag is in Lost Mode. No difference in the link is known.
-- It cannot locate an AirTag, identify its owner, or change anything on it. The app only reads, and it saves nothing.
+- It cannot locate an AirTag, identify its owner, or change anything on it.
 
 ## How it works
 

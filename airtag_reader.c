@@ -16,6 +16,7 @@ static AirtagReader* airtag_reader_alloc(void) {
     AirtagReader* app = malloc(sizeof(AirtagReader));
 
     app->gui = furi_record_open(RECORD_GUI);
+    app->dialogs = furi_record_open(RECORD_DIALOGS);
     app->notifications = furi_record_open(RECORD_NOTIFICATION);
     app->scene_manager = scene_manager_alloc(&airtag_reader_scene_handlers, app);
 
@@ -35,14 +36,27 @@ static AirtagReader* airtag_reader_alloc(void) {
     app->widget = widget_alloc();
     view_dispatcher_add_view(
         app->view_dispatcher, AirtagReaderViewWidget, widget_get_view(app->widget));
+    app->text_input = text_input_alloc();
+    view_dispatcher_add_view(
+        app->view_dispatcher, AirtagReaderViewTextInput, text_input_get_view(app->text_input));
 
-    app->reader = tag_reader_alloc();
+    app->nfc = nfc_alloc();
+    app->reader = tag_reader_alloc(app->nfc);
+
+    // The file browser runs in another thread, where the short form of the path is not valid
+    app->folder = furi_string_alloc_set_str(STORAGE_APP_DATA_PATH_PREFIX);
+    Storage* storage = furi_record_open(RECORD_STORAGE);
+    storage_common_resolve_path_and_ensure_app_directory(storage, app->folder);
+    furi_record_close(RECORD_STORAGE);
 
     return app;
 }
 
 static void airtag_reader_free(AirtagReader* app) {
+    furi_string_free(app->folder);
+
     tag_reader_free(app->reader);
+    nfc_free(app->nfc);
 
     view_dispatcher_remove_view(app->view_dispatcher, AirtagReaderViewSubmenu);
     submenu_free(app->submenu);
@@ -50,11 +64,14 @@ static void airtag_reader_free(AirtagReader* app) {
     popup_free(app->popup);
     view_dispatcher_remove_view(app->view_dispatcher, AirtagReaderViewWidget);
     widget_free(app->widget);
+    view_dispatcher_remove_view(app->view_dispatcher, AirtagReaderViewTextInput);
+    text_input_free(app->text_input);
 
     view_dispatcher_free(app->view_dispatcher);
     scene_manager_free(app->scene_manager);
 
     furi_record_close(RECORD_NOTIFICATION);
+    furi_record_close(RECORD_DIALOGS);
     furi_record_close(RECORD_GUI);
 
     free(app);

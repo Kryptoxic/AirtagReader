@@ -14,7 +14,7 @@ static void airtag_reader_scene_result_button_callback(
 
     view_dispatcher_send_custom_event(
         app->view_dispatcher,
-        button == GuiButtonTypeLeft ? AirtagReaderEventRetry : AirtagReaderEventShowLink);
+        button == GuiButtonTypeLeft ? AirtagReaderEventRetry : AirtagReaderEventMore);
 }
 
 static void airtag_reader_scene_result_add_param(FuriString* text, const FindMyParam* param) {
@@ -53,7 +53,7 @@ static void airtag_reader_scene_result_add_params(FuriString* text, const char* 
 
 void airtag_reader_scene_result_on_enter(void* context) {
     AirtagReader* app = context;
-    const char* url = tag_reader_get_url(app->reader);
+    const char* url = app->link.url;
     const FindMyItem item = find_my_url_get_item(url);
 
     // "\e#" makes the line bold
@@ -83,15 +83,22 @@ void airtag_reader_scene_result_on_enter(void* context) {
         widget_add_button_element(
             app->widget,
             GuiButtonTypeRight,
-            "Link",
+            "More",
             airtag_reader_scene_result_button_callback,
             app);
     }
 
     widget_add_text_scroll_element(
         app->widget, TEXT_AREA_WITH_BUTTONS, furi_string_get_cstr(text));
-    widget_add_button_element(
-        app->widget, GuiButtonTypeLeft, "Retry", airtag_reader_scene_result_button_callback, app);
+    // A saved tag was not read, so there is nothing to retry
+    if(scene_manager_has_previous_scene(app->scene_manager, AirtagReaderSceneRead)) {
+        widget_add_button_element(
+            app->widget,
+            GuiButtonTypeLeft,
+            "Retry",
+            airtag_reader_scene_result_button_callback,
+            app);
+    }
     furi_string_free(text);
 
     view_dispatcher_switch_to_view(app->view_dispatcher, AirtagReaderViewWidget);
@@ -106,8 +113,10 @@ bool airtag_reader_scene_result_on_event(void* context, SceneManagerEvent event)
     } else if(event.type == SceneManagerEventTypeCustom) {
         if(event.event == AirtagReaderEventRetry) {
             return scene_manager_previous_scene(app->scene_manager);
-        } else if(event.event == AirtagReaderEventShowLink) {
-            scene_manager_next_scene(app->scene_manager, AirtagReaderSceneLink);
+        } else if(event.event == AirtagReaderEventMore) {
+            scene_manager_set_scene_state(
+                app->scene_manager, AirtagReaderSceneMore, AirtagReaderEventShowLink);
+            scene_manager_next_scene(app->scene_manager, AirtagReaderSceneMore);
             return true;
         }
     }

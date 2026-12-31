@@ -3,7 +3,7 @@
 void airtag_reader_scene_link_on_enter(void* context) {
     AirtagReader* app = context;
 
-    widget_add_text_scroll_element(app->widget, TEXT_AREA_FULL, tag_reader_get_url(app->reader));
+    widget_add_text_scroll_element(app->widget, TEXT_AREA_FULL, app->link.url);
     view_dispatcher_switch_to_view(app->view_dispatcher, AirtagReaderViewWidget);
 }
 

@@ -1,5 +1,7 @@
 #include "ndef_tag.h"
 
+#include <string.h>
+
 #define TYPE_2_TAG_PAGE_SIZE  (4U)
 #define TYPE_2_TAG_CC_ADDRESS (12U)
 #define TYPE_2_TAG_CC_MAGIC   (0xE1U)
@@ -99,4 +101,28 @@ NdefTagError
         *message_len = len;
         return NdefTagErrorNone;
     }
+}
+
+bool type_2_tag_write_ndef(
+    const uint8_t* message,
+    size_t message_len,
+    uint8_t* data,
+    size_t data_size) {
+    const bool long_len = message_len >= TYPE_2_TAG_TLV_LONG_LEN;
+    const size_t header_len = long_len ? 4 : 2;
+    if(message_len > NDEF_MESSAGE_MAX_SIZE || header_len + message_len > data_size) return false;
+
+    size_t pos = 0;
+    data[pos++] = TYPE_2_TAG_TLV_NDEF;
+    if(long_len) {
+        data[pos++] = TYPE_2_TAG_TLV_LONG_LEN;
+        data[pos++] = message_len >> 8;
+    }
+    data[pos++] = message_len & 0xFF;
+    memcpy(&data[pos], message, message_len);
+    pos += message_len;
+
+    // The terminator is left out if the message fills the data area
+    if(pos < data_size) data[pos] = TYPE_2_TAG_TLV_TERMINATOR;
+    return true;
 }

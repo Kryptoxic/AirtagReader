@@ -45,6 +45,7 @@ bool airtag_reader_scene_read_on_event(void* context, SceneManagerEvent event) {
 
     case AirtagReaderEventReader + TagReaderEventSuccess:
         notification_message(app->notifications, &sequence_success);
+        app->link = *tag_reader_get_link(app->reader);
         scene_manager_next_scene(app->scene_manager, AirtagReaderSceneResult);
         return true;
 
