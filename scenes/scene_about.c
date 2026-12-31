@@ -17,6 +17,11 @@
     "cannot locate the AirTag or\n"  \
     "identify its owner.\n"          \
     "\n"                             \
+    "A saved copy opens the same\n"  \
+    "link on a phone. It does not\n" \
+    "appear in the Find My app.\n"   \
+    "Copy only your own items.\n"    \
+    "\n"                             \
     "Not affiliated with Apple.\n"   \
     "AirTag and Find My are\n"       \
     "trademarks of Apple Inc.\n"     \

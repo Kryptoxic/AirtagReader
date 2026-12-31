@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 /**
- * Reading the NDEF message from NFC Forum Type 2 and Type 4 tags.
+ * Reading the NDEF message from NFC Forum Type 2 and Type 4 tags, and laying it out for Type 2.
  *
  * The code only knows about commands and responses. The radio is reached through callbacks,
  * which keeps this part independent of the firmware and lets it run in host tests.
@@ -66,3 +66,18 @@ NdefTagError type_4_tag_read_ndef(
  */
 NdefTagError
     type_2_tag_read_ndef(Type2TagRead read, void* context, uint8_t* message, size_t* message_len);
+
+/**
+ * @brief Write an NDEF message to the data area of a Type 2 tag.
+ *
+ * @param[in] message raw NDEF message.
+ * @param[in] message_len length of the message in bytes.
+ * @param[out] data the data area, which starts at page 4.
+ * @param[in] data_size size of the data area in bytes.
+ * @return false if the message does not fit. Nothing is written in this case.
+ */
+bool type_2_tag_write_ndef(
+    const uint8_t* message,
+    size_t message_len,
+    uint8_t* data,
+    size_t data_size);

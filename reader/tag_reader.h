@@ -1,5 +1,9 @@
 #pragma once
 
+#include "tag_link.h"
+
+#include <nfc/nfc.h>
+
 /**
  * Finds an NFC-A tag, reads its NDEF message and extracts the link.
  *
@@ -11,14 +15,15 @@ typedef struct TagReader TagReader;
 
 typedef enum {
     TagReaderEventDetected, /**< A tag is in the field. */
-    TagReaderEventSuccess, /**< The link is available from tag_reader_get_url(). */
+    TagReaderEventSuccess, /**< The link is available from tag_reader_get_link(). */
     TagReaderEventLost, /**< The tag was moved away before it was read. */
     TagReaderEventNoLink, /**< The tag has no readable link. */
 } TagReaderEvent;
 
 typedef void (*TagReaderCallback)(TagReaderEvent event, void* context);
 
-TagReader* tag_reader_alloc(void);
+/** The NFC instance must not be used by anything else while the reader is running. */
+TagReader* tag_reader_alloc(Nfc* nfc);
 
 void tag_reader_free(TagReader* instance);
 
@@ -34,4 +39,4 @@ void tag_reader_read(TagReader* instance);
 void tag_reader_stop(TagReader* instance);
 
 /** Get the link from the last successful read. */
-const char* tag_reader_get_url(const TagReader* instance);
+const TagLink* tag_reader_get_link(const TagReader* instance);

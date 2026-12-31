@@ -1,10 +1,8 @@
 #include "tag_reader.h"
 
 #include "ndef.h"
-#include "ndef_tag.h"
 
 #include <furi.h>
-#include <nfc/nfc.h>
 #include <nfc/nfc_poller.h>
 #include <nfc/nfc_scanner.h>
 #include <nfc/protocols/iso14443_3a/iso14443_3a_poller.h>
@@ -29,16 +27,17 @@ struct TagReader {
 
     BitBuffer* tx_buffer;
     BitBuffer* rx_buffer;
-    uint8_t message[NDEF_MESSAGE_MAX_SIZE];
-    char url[NDEF_MESSAGE_MAX_SIZE];
+    TagLink link;
 
     TagReaderCallback callback;
     void* context;
 };
 
-TagReader* tag_reader_alloc(void) {
+TagReader* tag_reader_alloc(Nfc* nfc) {
+    furi_check(nfc);
+
     TagReader* instance = malloc(sizeof(TagReader));
-    instance->nfc = nfc_alloc();
+    instance->nfc = nfc;
     instance->tx_buffer = bit_buffer_alloc(TAG_READER_BUFFER_SIZE);
     instance->rx_buffer = bit_buffer_alloc(TAG_READER_BUFFER_SIZE);
     return instance;
@@ -50,7 +49,6 @@ void tag_reader_free(TagReader* instance) {
     tag_reader_stop(instance);
     bit_buffer_free(instance->tx_buffer);
     bit_buffer_free(instance->rx_buffer);
-    nfc_free(instance->nfc);
     free(instance);
 }
 
@@ -61,9 +59,9 @@ void tag_reader_set_callback(TagReader* instance, TagReaderCallback callback, vo
     instance->context = context;
 }
 
-const char* tag_reader_get_url(const TagReader* instance) {
+const TagLink* tag_reader_get_link(const TagReader* instance) {
     furi_check(instance);
-    return instance->url;
+    return &instance->link;
 }
 
 static void tag_reader_scanner_callback(NfcScannerEvent event, void* context) {
@@ -137,18 +135,18 @@ static bool
 
 static NfcCommand tag_reader_poller_callback(NfcGenericEvent event, void* context) {
     TagReader* instance = context;
+    TagLink* link = &instance->link;
     instance->protocol_poller = event.instance;
 
     bool activated = false;
     NdefTagError error = NdefTagErrorLink;
-    size_t message_len = 0;
 
     if(event.protocol == NfcProtocolIso14443_4a) {
         const Iso14443_4aPollerEvent* poller_event = event.event_data;
         activated = poller_event->type == Iso14443_4aPollerEventTypeReady;
         if(activated) {
             error = type_4_tag_read_ndef(
-                tag_reader_type_4_exchange, instance, instance->message, &message_len);
+                tag_reader_type_4_exchange, instance, link->message, &link->message_len);
             // Without this the poller would skip the activation on the next attempt
             if(error == NdefTagErrorLink) iso14443_4a_poller_halt(event.instance);
         }
@@ -157,7 +155,7 @@ static NfcCommand tag_reader_poller_callback(NfcGenericEvent event, void* contex
         activated = poller_event->type == Iso14443_3aPollerEventTypeReady;
         if(activated) {
             error = type_2_tag_read_ndef(
-                tag_reader_type_2_read, instance, instance->message, &message_len);
+                tag_reader_type_2_read, instance, link->message, &link->message_len);
         }
     }
 
@@ -167,7 +165,7 @@ static NfcCommand tag_reader_poller_callback(NfcGenericEvent event, void* contex
 
     TagReaderEvent result = TagReaderEventNoLink;
     if(error == NdefTagErrorNone) {
-        if(ndef_get_uri(instance->message, message_len, instance->url, sizeof(instance->url))) {
+        if(ndef_get_uri(link->message, link->message_len, link->url, sizeof(link->url))) {
             result = TagReaderEventSuccess;
         }
     } else if(!activated) {
